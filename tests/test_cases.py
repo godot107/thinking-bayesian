@@ -68,3 +68,47 @@ def test_winner_sharpe_shrinks_when_no_edge():
     m = edge.fit(r, pooling="partial", **FAST)
     rep = edge.winner_report(r, m, mu)
     assert rep["posterior_sharpe_median"] < rep["raw_sharpe"] / 2
+
+
+def test_mmm_season_confounding_inflates_planned_channel():
+    from tbayes.cases import mmm
+    df, truth = mmm.simulate(n_weeks=104)
+    roi_tv = {}
+    for ctrl in (True, False):
+        m, _ = mmm.fit(df, controls=ctrl, **FAST)
+        roi_tv[ctrl] = float(mmm.roi(df, m)[:, 0].mean())
+    assert roi_tv[False] > 2 * roi_tv[True]          # TV spend follows the season
+
+
+def test_mmm_reallocation_respects_budget_and_range():
+    from tbayes.cases import mmm
+    df, _ = mmm.simulate(n_weeks=104)
+    m, scale = mmm.fit(df, **FAST)
+    r = mmm.reallocate(df, m, scale)
+    assert abs(sum(r["proposed"].values()) - sum(r["current"].values())) < 0.2   # report rounds to 0.1
+    assert 0 <= r["p_better_than_current"] <= 1
+
+
+def test_crps_matches_closed_form_for_normal():
+    from tbayes.cases import wind
+    rng = np.random.default_rng(1)
+    draws = rng.standard_normal((20000, 1))
+    # CRPS of N(0,1) at y=0 is 2*phi(0) - 1/sqrt(pi) = 0.2337
+    assert abs(wind.crps(draws, np.array([0.0]))[0] - 0.2337) < 0.01
+
+
+def test_newsvendor_quantile_beats_median_under_asymmetric_cost():
+    from tbayes.cases import wind
+    rng = np.random.default_rng(2)
+    actual = rng.lognormal(5.7, 0.4, 5000)
+    draws = rng.lognormal(5.7, 0.4, (4000, 1)).repeat(5000, axis=1)[:, :1]
+    q20, q50 = np.quantile(draws, 0.2), np.quantile(draws, 0.5)
+    assert wind.schedule_cost(q20, actual).mean() < wind.schedule_cost(q50, actual).mean()
+
+
+def test_wind_model_recovers_persistence_on_simulation():
+    from tbayes.cases import wind
+    df, truth = wind.simulate(n_days=500)
+    train, _ = wind.split(df, test_days=50)
+    m = wind.fit(train, **FAST)
+    assert abs(float(np.mean(m.get_samples()["phi"])) - truth["phi"]) < 0.1

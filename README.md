@@ -53,6 +53,36 @@ The hierarchical posterior puts it at 0.24, with P(edge > 0) = 0.69, so the mode
 The cost: with two strategies that do have a real edge (true Sharpe 0.91), the same prior shrinks the
 winner to 0.23. A normal hierarchy over-shrinks rare real winners; a sparse (horseshoe) prior is next.
 
+**Marketing mix:** 156 simulated weeks, three channels. TV spend is planned around the peak season.
+
+| Model | TV ROI (true 0.0022) | 90% intervals contain the true ROI | Budget advice |
+|---|---|---|---|
+| With trend and seasonality controls | 0.0016 | 3 of 3 channels | Small shift, P(better) = 0.56: no confident move |
+| Without seasonality controls | **0.0080** (3.6× too high) | 1 of 3 | Move 74% more budget into TV, **P(better) = 0.98** |
+
+The uncontrolled model is not only wrong; it is confidently wrong, and its posterior says so with
+98% certainty. A posterior is only as good as the model's causal story. In practice, lift
+experiments (geo tests) are fed in as priors to anchor channel effects.
+
+**Wind scheduling (real data):** ERCOT daily wind energy from EIA-930, January 2024 to October 2026.
+Trained on 894 days, tested on the following 120 days (14 June – 11 October 2026), which the model
+never saw. Shortfalls cost 4× surpluses, so the cost-minimising schedule is the 20th percentile of
+the forecast.
+
+| Forecast | CRPS (GWh, lower is better) | 80% interval coverage | Cost, schedule the median | Cost, schedule the 20th percentile |
+|---|---|---|---|---|
+| **Bayesian AR(1) + pooled months + trend** | **55.7** | 84% | 153 | 138 |
+| Persistence (tomorrow = today) | 57.9 | 88% | 164 | **126** |
+| Climatology (this month's history) | 76.3 | 79% | 186 | 186 |
+
+What this shows, honestly:
+- **The decision rule matters more than the model.** Scheduling the 20th percentile instead of the
+  median cuts the cost for both day-ahead forecasts (persistence by 23%, the Bayesian model by 10%).
+- The Bayesian model has the best overall forecast distribution, but persistence wins on the
+  scheduling cost in this window. A one-day-lag model without weather inputs is a weak forecaster;
+  real operators use numerical weather predictions, which is the next step (TODO).
+- On simulated data with the same structure, the Bayesian model wins on every metric (CRPS 79 vs 94–95).
+
 ## Run
 
 ```bash

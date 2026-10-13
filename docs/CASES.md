@@ -44,6 +44,25 @@ same answer.
 3. Go/no-go: fund only if P(edge > 0) passes a pre-registered bar. This complements the PREREG gates;
    it doesn't replace them. Output stays private.
 
+### 5. Marketing mix model (new domain: marketing analytics)
+**Question:** what does each channel return, and how should next quarter's budget be split?
+1. Collect weekly sales and spend per channel (`week,sales,spend_tv,spend_search,spend_social`).
+2. Run `python -m tbayes mmm --csv data.csv`. It fits adstock (carry-over) and saturation per channel
+   with trend and seasonality controls.
+3. Read the ROI posteriors. Wide intervals mean the data can't separate the channels: run a lift test.
+4. Reallocation: compare candidate splits of the same budget, each inside its observed spend range, by
+   posterior expected lift and P(better than current). Move only when P(better) is high **and** the
+   model includes the drivers of spend planning (season, promotions, price).
+
+### 6. Wind scheduling (new domain: energy)
+**Question:** how much of tomorrow's ERCOT wind should be scheduled day-ahead?
+1. `python -m tbayes wind --real --fetch` downloads EIA-930 hourly data and sums it to daily GWh.
+2. The model is fit on everything except the last 120 days, which are the test window.
+3. One-step-ahead predictive draws come from the posterior, with persistence and climatology as
+   baselines.
+4. Decision: schedule the c_over / (c_short + c_over) quantile. Score CRPS, interval coverage and
+   realised cost. Change `--ba` for SPP, MISO, CAISO and others; set `wind.FUEL = "Solar"` for solar.
+
 ## Further use cases (backlog)
 
 | # | Project | Bayesian angle | Decision it informs |

@@ -6,7 +6,7 @@ import argparse
 import numpy as np
 
 from . import config, core
-from .cases import ab_test, edge, pricing, response_rates
+from .cases import ab_test, edge, mmm, pricing, response_rates, wind
 
 
 def _mcmc_kw(a):
@@ -83,6 +83,48 @@ def run_edge(a):
     return "edge-sim", out
 
 
+def run_mmm(a):
+    if a.csv:
+        df = mmm.load_csv(a.csv)
+        m, scale = mmm.fit(df, **_mcmc_kw(a))
+        r = mmm.roi(df, m)
+        return "mmm-real", {"diagnostics": core.diagnostics(m), "roi_mean": r.mean(0).tolist(),
+                            "roi_90ci": core.interval(r).T.tolist(), "reallocation": mmm.reallocate(df, m, scale)}
+    df, truth = mmm.simulate()
+    out = {}
+    for ctrl in (True, False):
+        m, scale = mmm.fit(df, controls=ctrl, **_mcmc_kw(a))
+        out["with_season_controls" if ctrl else "no_season_controls"] = {
+            "diagnostics": core.diagnostics(m), **mmm.recovery(df, truth, m),
+            "reallocation": mmm.reallocate(df, m, scale)}
+    return "mmm-sim", out
+
+
+def run_wind(a):
+    if a.fetch:
+        wind.fetch()
+    if a.real:
+        df = wind.load_daily(a.ba)
+        label = f"wind-{a.ba.lower()}"
+        truth = None
+    else:
+        df, truth = wind.simulate()
+        label = "wind-sim"
+    train, test = wind.split(df)
+    m = wind.fit(train, **_mcmc_kw(a))
+    s = m.get_samples()
+    draws, actual = wind.predictive(m, test)
+    out = {"days_train": len(train), "days_test": len(test) - 1,
+           "test_window": [str(test["date"].iloc[1]), str(test["date"].iloc[-1])] if "date" in test else None,
+           "diagnostics": core.diagnostics(m),
+           "posterior": {k: [float(np.mean(s[k])), *core.interval(np.asarray(s[k])).tolist()]
+                         for k in ("phi", "sigma", "nu", "tau", "delta")},
+           "evaluation": wind.evaluate({"bayes": draws, **wind.baselines(train, test)}, actual)}
+    if truth:
+        out["truth"] = {k: v for k, v in truth.items() if k != "m"}
+    return label, out
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="tbayes")
     p.add_argument("--warmup", type=int, default=config.WARMUP)
@@ -99,9 +141,16 @@ def main(argv=None):
         s = sub.add_parser(name, help=h)
         s.add_argument("--real", action="store_true", help="read data/private/ (printed, never saved)")
         s.add_argument("--csv")
+    s = sub.add_parser("mmm", help="Bayesian marketing mix model + budget reallocation")
+    s.add_argument("--csv", help="own weekly data: week,sales,spend_tv,spend_search,spend_social")
+    s = sub.add_parser("wind", help="ERCOT next-day wind forecast + scheduling decision")
+    s.add_argument("--real", action="store_true", help="EIA-930 data instead of simulation")
+    s.add_argument("--fetch", action="store_true", help="download the EIA-930 six-month files first")
+    s.add_argument("--ba", default="ERCO", help="balancing authority code (ERCO, SWPP, MISO, CISO...)")
     a = p.parse_args(argv)
 
-    name, out = {"pricing": run_pricing, "ab": run_ab, "rates": run_rates, "edge": run_edge}[a.case](a)
+    name, out = {"pricing": run_pricing, "ab": run_ab, "rates": run_rates, "edge": run_edge,
+                 "mmm": run_mmm, "wind": run_wind}[a.case](a)
     if name:
         print(f"wrote {core.write_report(name, out)}")
     elif out:

@@ -12,6 +12,14 @@
 - [ ] Prior sensitivity for every case (two alternative priors, report whether the decision changes).
 - [ ] Posterior predictive checks for the pricing and edge likelihoods.
 
+- [ ] Wind: add weather inputs (Open-Meteo historical forecasts of hub-height wind speed, free, no key)
+      so the model has more than yesterday to go on. Then refit on a rolling window instead of once.
+- [ ] Wind: solar version for ERCOT or CAISO (`FUEL = "Solar"`); a battery-dispatch decision on top
+      of the price and wind posteriors.
+- [ ] MMM: lift-test priors (a simulated geo experiment sets the prior on one channel's beta) and
+      show how they tighten the other channels' ROI. Compare with PyMC-Marketing on the same data.
+- [ ] MMM: a scenario where spend follows promotions, and the model includes or omits the promo flag.
+
 ## Real data
 - [ ] A/B: export exp001 counts from ab-lab once the experiment reads out.
 - [ ] Response rates: export the Fishing sheet into `data/private/applications.csv`. Decide the
