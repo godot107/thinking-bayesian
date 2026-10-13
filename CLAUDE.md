@@ -34,6 +34,16 @@ python -m tbayes wind --real --ba SWPP   # any balancing authority code
 
 Each run writes `reports/<case>-<mode>.json` (gitignored except .png/.md).
 
+```bash
+python notebooks/build.py            # regenerate + execute all six notebooks (~10 min); or: build.py wind
+```
+
+Notebooks are generated from `notebooks/build.py`. Edit that file, never the `.ipynb`. Figures come from
+`src/tbayes/plots.py` and are saved to `reports/*.png`, which are committed because the README and blog
+link to them. The blog (`blog/thinking-bayesian.md`) uses absolute raw.githubusercontent URLs for
+Medium. If the notebooks are re-run, update the blog's numbers too. The wind notebook pins the data
+(`fetch(refresh_latest=False)`).
+
 ## Design
 
 - **`core.py` is the shared method:** `fit` (NUTS, seeded), `diagnostics` (worst R-hat, min ESS,

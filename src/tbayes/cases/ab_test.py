@@ -52,11 +52,12 @@ def prior_sensitivity(n_a, c_a, n_b, c_b, priors=PRIORS):
 
 
 def peeking_sim(p_a=0.10, p_b=0.10, per_day=200, days=28, n_sims=500, threshold=0.95,
-                loss_threshold=None, seed=config.SEED):
+                loss_threshold=None, curve=False, seed=config.SEED):
     """Fraction of experiments that stop and ship B under daily peeking.
 
     With p_a == p_b this is the false-winner rate. Uses the normal approximation to the
-    two Beta posteriors so thousands of looks stay fast.
+    two Beta posteriors so thousands of looks stay fast. With curve=True, returns the
+    cumulative share stopped by each day instead of the final share.
     """
     rng = np.random.default_rng(seed)
     ca = rng.binomial(per_day, p_a, (n_sims, days)).cumsum(1)
@@ -73,6 +74,8 @@ def peeking_sim(p_a=0.10, p_b=0.10, per_day=200, days=28, n_sims=500, threshold=
         z = -d_mean / d_sd
         stop = d_sd * (stats.norm.pdf(z) + z * stats.norm.cdf(z)) < loss_threshold
         stop &= d_mean > 0
+    if curve:
+        return np.maximum.accumulate(stop, axis=1).mean(0)
     return float(np.mean(stop.any(1)))
 
 

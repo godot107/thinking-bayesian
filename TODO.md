@@ -27,9 +27,9 @@
 - [ ] Edge: export robinhood-agent paper returns. Keep it private.
 
 ## Publish
-- [ ] Executed notebook per case (build programmatically and nbconvert --execute) that imports `src/`.
-- [ ] Blog post: "Four decisions where the posterior beats the point estimate", including the
-      endogeneity and peeking caveats.
+- [x] Executed notebook per case (`notebooks/build.py`), importing `src/`.
+- [x] Blog post draft: `blog/thinking-bayesian.md` (six cases, failures included).
+- [ ] Proofread the blog, then publish on Medium after the repo is pushed (images are raw GitHub URLs).
 - [ ] Push to github.com/godot107/thinking-bayesian (public: simulated and public-data results only).
 
 ## Later

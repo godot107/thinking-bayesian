@@ -65,19 +65,19 @@ The uncontrolled model is not only wrong; it is confidently wrong, and its poste
 experiments (geo tests) are fed in as priors to anchor channel effects.
 
 **Wind scheduling (real data):** ERCOT daily wind energy from EIA-930, January 2024 to October 2026.
-Trained on 894 days, tested on the following 120 days (14 June – 11 October 2026), which the model
+Trained on 895 days, tested on the following 120 days (15 June – 12 October 2026), which the model
 never saw. Shortfalls cost 4× surpluses, so the cost-minimising schedule is the 20th percentile of
 the forecast.
 
 | Forecast | CRPS (GWh, lower is better) | 80% interval coverage | Cost, schedule the median | Cost, schedule the 20th percentile |
 |---|---|---|---|---|
-| **Bayesian AR(1) + pooled months + trend** | **55.7** | 84% | 153 | 138 |
-| Persistence (tomorrow = today) | 57.9 | 88% | 164 | **126** |
-| Climatology (this month's history) | 76.3 | 79% | 186 | 186 |
+| **Bayesian AR(1) + pooled months + trend** | **55.7** | 85% | 151 | 139 |
+| Persistence (tomorrow = today) | 57.9 | 88% | 174 | **126** |
+| Climatology (this month's history) | 77.0 | 77% | 184 | 188 |
 
 What this shows, honestly:
 - **The decision rule matters more than the model.** Scheduling the 20th percentile instead of the
-  median cuts the cost for both day-ahead forecasts (persistence by 23%, the Bayesian model by 10%).
+  median cuts the cost for both day-ahead forecasts (persistence by 27%, the Bayesian model by 8%).
 - The Bayesian model has the best overall forecast distribution, but persistence wins on the
   scheduling cost in this window. A one-day-lag model without weather inputs is a weak forecaster;
   real operators use numerical weather predictions, which is the next step (TODO).
@@ -103,5 +103,23 @@ The retail data is downloaded, not committed:
 - Calibration is checked against simulated truth (interval coverage), not assumed.
 - References: McElreath, *Statistical Rethinking* (2nd ed.); Martin, Kumar & Lao, *Bayesian Modeling
   and Computation in Python*.
+
+## Notebooks and write-up
+
+| Notebook | Question |
+|---|---|
+| [01_pricing](notebooks/01_pricing.ipynb) | How price-sensitive is each product, and what should it cost? |
+| [02_ab_test](notebooks/02_ab_test.ipynb) | Did the new layout win, and is peeking safe? |
+| [03_response_rates](notebooks/03_response_rates.ipynb) | Which job-search channels get responses; where to send the next 10? |
+| [04_edge](notebooks/04_edge.ipynb) | Is a strategy's Sharpe ratio real, or the winner's curse? |
+| [05_marketing_mix](notebooks/05_marketing_mix.ipynb) | What does each channel return; should the budget move? |
+| [06_wind](notebooks/06_wind.ipynb) | How much of tomorrow's ERCOT wind should be scheduled? |
+
+The notebooks are generated and executed by `python notebooks/build.py` (all, or e.g. `build.py wind`);
+edit `build.py`, not the `.ipynb`. They import everything from `src/tbayes`. Figures land in
+`reports/*.png`.
+
+Blog post: [blog/thinking-bayesian.md](blog/thinking-bayesian.md). Its images use absolute GitHub raw
+URLs, so they render once the repo is pushed.
 
 See [docs/CASES.md](docs/CASES.md) for each case's workflow and the backlog of further use cases.
