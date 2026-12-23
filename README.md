@@ -1,13 +1,25 @@
 # Thinking Bayesian
 
-Four short case studies in using a posterior to make a decision, built with
+Six short case studies in using a posterior to make a decision, built with
 [NumPyro](https://num.pyro.ai). The pattern is the same each time:
 
-1. State the decision (set a price, ship a variant, send the next application, fund a strategy).
+1. State the decision (set a price, ship a variant, send the next application, fund a strategy, move an ad
+   budget, schedule wind power).
 2. Simulate data where the right answer is known, and check the method recovers it.
 3. Fit the posterior, check convergence, and choose the action with the highest **expected
    utility over the posterior**, not the one that is best for a single point estimate.
 4. Apply it to real data and say plainly what it cannot do.
+
+## The six cases
+
+| Case | Question | Data |
+|---|---|---|
+| [Pricing](notebooks/01_pricing.ipynb) | How price-sensitive is each product, and what should it cost? | Simulated + real retail panel |
+| [A/B testing](notebooks/02_ab_test.ipynb) | Did the new layout win, and is peeking safe? | Simulated |
+| [Response rates](notebooks/03_response_rates.ipynb) | Which job-search channels get responses, and where should the next 10 applications go? | Simulated |
+| [Strategy edge](notebooks/04_edge.ipynb) | Is a strategy's Sharpe ratio real, or the winner's curse? | Simulated |
+| [**Media mix modeling (MMM)**](notebooks/05_marketing_mix.ipynb) | What does each ad channel return, and should the budget move? | Simulated |
+| [Wind scheduling](notebooks/06_wind.ipynb) | How much of tomorrow's Texas wind power should be scheduled? | Simulated + real ERCOT data |
 
 ## Results so far (simulated, preliminary)
 
@@ -53,7 +65,7 @@ The hierarchical posterior puts it at 0.24, with P(edge > 0) = 0.69, so the mode
 The cost: with two strategies that do have a real edge (true Sharpe 0.91), the same prior shrinks the
 winner to 0.23. A normal hierarchy over-shrinks rare real winners; a sparse (horseshoe) prior is next.
 
-**Marketing mix:** 156 simulated weeks, three channels. TV spend is planned around the peak season.
+**Media mix modeling (MMM):** 156 simulated weeks, three channels. TV spend is planned around the peak season.
 
 | Model | TV ROI (true 0.0022) | 90% intervals contain the true ROI | Budget advice |
 |---|---|---|---|
@@ -106,14 +118,7 @@ The retail data is downloaded, not committed:
 
 ## Notebooks and write-up
 
-| Notebook | Question |
-|---|---|
-| [01_pricing](notebooks/01_pricing.ipynb) | How price-sensitive is each product, and what should it cost? |
-| [02_ab_test](notebooks/02_ab_test.ipynb) | Did the new layout win, and is peeking safe? |
-| [03_response_rates](notebooks/03_response_rates.ipynb) | Which job-search channels get responses; where to send the next 10? |
-| [04_edge](notebooks/04_edge.ipynb) | Is a strategy's Sharpe ratio real, or the winner's curse? |
-| [05_marketing_mix](notebooks/05_marketing_mix.ipynb) | What does each channel return; should the budget move? |
-| [06_wind](notebooks/06_wind.ipynb) | How much of tomorrow's ERCOT wind should be scheduled? |
+The case notebooks are linked in the table at the top.
 
 The notebooks are generated and executed by `python notebooks/build.py` (all, or e.g. `build.py wind`);
 edit `build.py`, not the `.ipynb`. They import everything from `src/tbayes`. Figures land in
